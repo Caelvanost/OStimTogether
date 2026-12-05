@@ -1,140 +1,142 @@
 # OStim Together
 
-Current development version: **0.37.6**.
+OStim Together synchronise des scènes OStim Standalone entre joueurs Skyrim Together Reborn via un plugin SKSE/CommonLibSSE-NG.
 
-OStim Together synchronizes OStim Standalone scenes between Skyrim Together Reborn players. The `dev` branch uses **STRPluginMessagingAPI only**; there is no UDP fallback.
+## État du projet
 
-The root `VERSION` file is the single source of truth for CMake, DLL startup logs and archive names. Small fixes increment the patch number; larger feature/architecture work increments the minor number and resets the patch number.
+- Branche stable : main, actuellement v0.37.7.
+- Branche de développement : dev, v0.38.0 après la restructuration documentaire et la réconciliation des lignes 0.37.7 / diagnostic OCum.
+- Transport : STRPluginMessagingAPI uniquement, sans fallback UDP.
+- Documentation de reprise : [docs/INDEX.md](docs/INDEX.md).
 
-## Current status
+La version 0.38.0 ne déclare pas les meshes 3D OCum comme supportés à distance. Elle conserve le diagnostic read-only permettant de comprendre leur état sur les proxies STR.
 
-`main` currently contains the v0.37.5 stable checkpoint. `dev` contains the v0.37.6 OCum 3D diagnostic build.
+## Fonctionnalités
 
-### Core synchronization
+Le projet fournit notamment :
 
-OStim Together currently provides:
+- synchronisation du démarrage et de l'arrêt des scènes OStim ;
+- synchronisation des changements de node et de vitesse ;
+- contrôle partagé des scènes par les participants acceptés ;
+- consentement obligatoire pour les démarrages ciblant un autre joueur et pour Add Actor ;
+- résolution des proxies Skyrim Together via STRPluginMessagingAPI ;
+- gestion des scènes avec mobilier, murales et free-standing ;
+- ancrage distant sur mobilier réel ou XMarkerHeading virtuel ;
+- synchronisation d'alignement par participant et synchronisation de phase des scènes libres ;
+- protections d'équipement et de default outfit ;
+- nettoyage ciblé des threads OStim proxy-only orphelins ;
+- intégration optionnelle PPA / Accurate Penetration ;
+- synchronisation optionnelle des RaceMenu CumOverlays d'OCum Ascended.
 
-- player-to-player OStim scene start synchronization;
-- player + NPC scene mirroring without forcing multiplayer-only alignment paths;
-- exact OStim 7.5 furniture synchronization through Threads ABI v3;
-- OStim 7.4c furniture fallback;
-- wall-scene startup handling;
-- shared native OStim NODE / SPEED / STOP controls;
-- participant-authored OStim alignment synchronization;
-- clock-calibrated free-standing scene phase replay;
-- bounded mirror-self post-animation position correction;
-- remote-proxy logical-origin correction for shared free scenes;
-- equipment/outfit protection during scenes;
-- safe orphan proxy-only OStim thread cleanup;
-- targeted multiplayer consent / Add Actor gating;
-- optional PPA runtime target synchronization;
-- optional OCum Ascended RaceMenu overlay synchronization.
+Voir [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) pour la liste traçable des exigences et [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) pour les composants.
 
-## OCum Ascended support
+## Compatibilité
 
-### Supported
+Runtimes OStim explicitement supportés par le code courant :
 
-OCum RaceMenu `CumOverlays` are synchronized between the true local player and the corresponding remote Skyrim Together proxy.
+- OStim 7.4c : OStim.dll 7.4.0.3 ;
+- OStim 7.5b : OStim.dll 7.5.0.2 ;
+- OStim 7.5c : OStim.dll 7.5.0.3.
 
-OStim Together keeps the true local PlayerCharacter fully owned by OCum/RaceMenu and mirrors the resulting overlay state read-only. The supported path includes the RaceMenu texture/decal properties and the live visibility metadata used by the remote proxy overlay bridge.
+OStim 7.5b et 7.5c partagent le même préfixe de layout GraphActor utilisé par les probes read-only. La 0.37.7 normalise aussi le token de version Threads empaqueté de 7.5c vers l'ABI validée.
 
-### OCum 3D meshes — investigation in v0.37.6
+L'environnement de test principal utilisé pendant le développement est Skyrim SE/AE 1.6.1170. Ce numéro décrit l'environnement validé du projet ; il ne remplace pas les gardes runtime du code.
 
-OCum uses the OStim equip-object types:
+## Prérequis utilisateur
 
-```text
-ocumvagmesh
-ocumanmesh
-```
+- Skyrim Together Reborn ;
+- SKSE compatible avec l'installation Skyrim ;
+- OStim Standalone dans une version supportée ;
+- STRPluginMessagingAPI disponible côté Skyrim Together ;
+- pour OCum : OCum Ascended et RaceMenu sur les deux clients ;
+- pour PPA : l'intégration n'est activée que pour le binaire AccuratePenetration validé par le code.
 
-for its vaginal and anal 3D effects.
+Les deux joueurs doivent utiliser la même version d'OStim Together et des versions compatibles des dépendances.
 
-v0.37.4 proved that OStim Together could successfully transport an explicit remote mesh state, resolve the STR proxy, call `OActor.EquipObject(...)`, and read `OActor.IsObjectEquipped(...) == true` afterwards even when the mesh was not visible.
+## Installation
 
-v0.37.5 therefore disabled OStim Together's explicit network synchronization of these two mesh objects while leaving local OCum behavior untouched.
+Le paquet FOMOD contient :
 
-Subsequent testing showed that OCum Ascended can independently create the 3D object on each client's local mirrored OStim scene. In particular, OCum's local `Creampie Chance` / `Analpie Chance` rolls can produce different results on the two clients, while a 100% setting can make the same 3D effect appear independently on both clients without any `ADDONOBJ` traffic from OStim Together.
+- 00 Core : DLL, configuration et patch Papyrus de consentement Add Actor ;
+- 10 OCum Ascended : intégration optionnelle OCum ;
+- 20 Procedural Penis Animations : intégration optionnelle PPA.
 
-v0.37.6 is therefore a **read-only diagnostic build**. It does not re-enable 3D mesh networking. Instead, while an OStim thread is active it records every 250 ms for every scene actor, including dynamic STR proxies:
+Le fichier OSKSE.pex fourni par le Core doit gagner son conflit face au script OStim d'origine afin que la pause de consentement Add Actor fonctionne.
 
-- actor FormID and name;
-- whether the actor is the true local PlayerCharacter or a dynamic scene actor/proxy;
-- OCum backing-armor worn state for the vaginal and anal mesh forms;
-- `OActor.IsObjectEquipped(actor, "ocumvagmesh")`;
-- `OActor.IsObjectEquipped(actor, "ocumanmesh")`.
+## Configuration
 
-The diagnostic lines are written directly to `OStimTogether.log` as:
+Configuration principale : package/Data/SKSE/Plugins/OStimTogether.ini.
 
-```text
-OSTNET OCUM 3D DIAG ...
-```
+Valeurs actuellement distribuées :
 
-This allows us to determine whether a failed visual case is caused by a local OCum chance decision, an already-equipped but invisible OStim object, or another proxy-specific state issue.
+- ToggleKey = 68 ;
+- ClearKey = 87 ;
+- IntervalMs = 25 ;
+- DebugNotifications = 1 ;
+- Equipment SlotMask = 140.
 
-No `EquipObject`, `UnequipObject`, or 3D mesh network packet is generated by this diagnostic path.
+Les commentaires du fichier INI contiennent aussi des notes historiques de développement ; ils ne constituent pas la mémoire canonique. Voir [docs/MEMORY.md](docs/MEMORY.md) et [docs/DECISIONS.md](docs/DECISIONS.md).
 
-## Support matrix
+## OCum Ascended
 
-| Feature | Status |
-| --- | --- |
-| OStim scene start / stop | Supported |
-| OStim node changes | Supported |
-| OStim speed changes | Supported |
-| Shared scene control | Supported |
-| Furniture scenes | Supported |
-| Wall scenes | Supported |
-| Free-standing alignment | Supported |
-| PPA runtime target sync | Supported with optional integration |
-| OCum RaceMenu `CumOverlays` | Supported with optional integration |
-| OCum 3D vaginal mesh (`ocumvagmesh`) | Under investigation; explicit OStim Together network sync disabled |
-| OCum 3D anal mesh (`ocumanmesh`) | Under investigation; explicit OStim Together network sync disabled |
+Supporté :
 
-## Compatibility
+- RaceMenu CumOverlays et leur état de visibilité owner-authored.
 
-Validated OStim runtime layouts:
+Non déclaré supporté à distance :
 
-- OStim 7.4c — `7.4.0.3`;
-- OStim 7.5b — `7.5.0.2`.
+- ocumvagmesh ;
+- ocumanmesh.
 
-The free-scene phase/alignment specialization targets the validated OStim 7.5b Threads API v3 path. Furniture and wall handling retain their dedicated paths.
+Les essais récents ont montré que le comportement 3D dépend aussi de la logique locale d'OCum, notamment des chances de creampie/analpie. Une instrumentation read-only est conservée sur dev pour distinguer armor backing et état OActor. Voir [KI-001](docs/KNOWN_ISSUES.md).
 
-The mandatory Add Actor gate `OSKSE.pex` compatibility patch is based on the validated OStim 7.5b interface and must win its file conflict against OStim's original script.
+## Compilation
 
-For multiplayer testing and release use, both Skyrim Together clients should run the same OStim Together version and compatible OStim/OCum/PPA versions.
+Nouveau clone : les PEX sont ignorés par Git et doivent être générés localement.
 
-## Optional integrations
+    .\compat\OStimUIConsent\compile-ui-consent.ps1 -SkyrimDir "<Skyrim>"
+    .\optional\OCumIntegration\compile-ocum-integration.ps1 -SkyrimDir "<Skyrim>"
 
-### OCum Ascended
+Puis :
 
-The FOMOD option synchronizes supported OCum RaceMenu overlays. In v0.37.6, OCum's 3D vaginal/anal equip objects remain excluded from OStim Together network traffic while their local state is observed read-only for diagnostics.
+    $env:VCPKG_ROOT="C:\dev\vcpkg"
+    .\build-fomod.ps1
 
-### PPA — Procedural Penis Animations
+Archive attendue :
 
-The optional PPA integration synchronizes runtime penetration target information between scene participants. If the PPA runtime is missing or unsupported, OStim Together disables the integration safely.
+    dist\OStimTogether-v0.38.0-FOMOD.zip
 
-## Build
+Pour le Core seul :
 
-v0.37.6 changes only the native DLL and metadata relative to v0.37.5; `OStimTogetherOCum.psc` is unchanged. If your optional OCum PEX was already compiled for v0.37.5, no Papyrus recompilation is required for this diagnostic build.
+    .\build-vortex.ps1
 
-Build the FOMOD with:
+Voir [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) pour l'environnement complet.
 
-```powershell
-$env:VCPKG_ROOT="C:\dev\vcpkg"
-.\build-fomod.ps1
-```
+## Tests
 
-Expected output:
+Il n'existe pas encore de suite automatisée ni de CI de compilation. Les validations de runtime nécessitent actuellement deux clients Skyrim Together et l'analyse de OStimTogether.log.
 
-```text
-dist\OStimTogether-v0.37.6-FOMOD.zip
-```
+Voir [docs/TESTING.md](docs/TESTING.md).
 
-FOMOD layout:
+## Branches
 
-- `00 Core` — required DLL/INI plus mandatory Add Actor consent scripts;
-- `10 OCum Ascended` — optional supported OCum RaceMenu overlay integration;
-- `20 Procedural Penis Animations` — optional PPA synchronization.
+- main : état stable/publiable ; ne pas fusionner automatiquement.
+- dev : travail actif et intégration des diagnostics.
 
-## Development note
+L'ancienne branche nommée strpm a été renommée dev. Les commentaires historiques utilisant le mot strpm peuvent encore exister dans le code ; ils désignent l'architecture STRPluginMessagingAPI, pas une branche active.
 
-Keep `main` on the v0.37.5 stable checkpoint while the v0.37.6 diagnostic is tested on `dev`. The diagnostic is intended to resolve the remaining ambiguity around OCum's independently generated local 3D state before deciding the final public behavior and documentation.
+## Documentation
+
+- [docs/INDEX.md](docs/INDEX.md) — index.
+- [docs/STATUS.md](docs/STATUS.md) — état immédiat.
+- [docs/HANDOVER.md](docs/HANDOVER.md) — passation.
+- [docs/MEMORY.md](docs/MEMORY.md) — mémoire persistante.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — architecture.
+- [docs/DECISIONS.md](docs/DECISIONS.md) — décisions.
+- [docs/ROADMAP.md](docs/ROADMAP.md) — feuille de route.
+- [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) — problèmes connus.
+- [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) — exigences.
+- [docs/CONVENTIONS.md](docs/CONVENTIONS.md) — conventions.
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — développement.
+- [docs/TESTING.md](docs/TESTING.md) — tests.
+- [CHANGELOG.md](CHANGELOG.md) — historique fiable reconstitué.

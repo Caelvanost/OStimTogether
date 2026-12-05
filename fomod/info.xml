@@ -1,6 +1,6 @@
 <fomod>
   <Name>OStim Together</Name>
   <Author>OStim Together project</Author>
-  <Version>0.37.6</Version>
-  <Description>Synchronizes OStim Standalone scenes through Skyrim Together Reborn. v0.37.6 is a read-only OCum Ascended 3D diagnostic build: network synchronization for ocumvagmesh/ocumanmesh remains disabled, while OStim Together now queries OActor.IsObjectEquipped plus the OCum backing-armor worn state for every actor in each active OStim thread every 250 ms, including dynamic STR proxies. Results are written directly to OStimTogether.log so hidden or stale equip-object states can be identified without modifying scene state. Supported RaceMenu CumOverlays synchronization, local OCum rendering, PPA, scene anchors and alignment are unchanged.</Description>
+  <Version>0.38.0</Version>
+  <Description>Synchronizes OStim Standalone scenes through Skyrim Together Reborn. v0.38.0 reconciles the OStim 7.5c / Threads ABI normalization from v0.37.7 with the read-only OCum 3D diagnostic developed on the former dev line, and adds persistent project documentation. Core scene synchronization, PPA and OCum RaceMenu CumOverlays remain unchanged. OCum vaginal/anal 3D equip-object network synchronization remains disabled while the proxy-state diagnostic is evaluated.</Description>
 </fomod>

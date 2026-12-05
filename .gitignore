@@ -31,3 +31,13 @@ vcpkg_installed/
 *.user
 Desktop.ini
 Thumbs.db
+
+# Local secrets and agent/session state
+.env
+.env.*
+!.env.example
+.codex/auth.json
+.codex/auth/
+.codex/session/
+.codex/sessions/
+.codex/cache/

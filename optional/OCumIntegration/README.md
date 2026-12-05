@@ -1,40 +1,39 @@
-# Optional OCum Ascended Integration
+# Intégration optionnelle OCum Ascended
 
-This component enables the supported OCum Ascended appearance synchronization for OStim Together.
+Ce composant active la synchronisation supportée de l'apparence OCum.
 
-## Supported in v0.37.5
+Documentation canonique :
+- [Mémoire du projet](../../docs/MEMORY.md)
+- [Problèmes connus](../../docs/KNOWN_ISSUES.md)
+- [Stratégie de test](../../docs/TESTING.md)
 
-OStim Together mirrors the true local PlayerCharacter's RaceMenu `CumOverlays` to the corresponding remote Skyrim Together player proxy. The local player remains fully owned by OCum/RaceMenu; OStim Together reads and transports the resulting overlay state without taking over local rendering.
+## Supporté
 
-Supported appearance data includes OCum RaceMenu texture/decal overlays on the body and other RaceMenu overlay areas handled by the native overlay bridge.
+OStim Together reproduit les RaceMenu CumOverlays du vrai PlayerCharacter sur le proxy Skyrim Together correspondant. OCum/RaceMenu restent propriétaires du rendu local.
 
-## Known limitation: OCum 3D meshes
+## Meshes 3D
 
-OCum's OStim equip-object meshes:
+ocumvagmesh et ocumanmesh ne sont pas synchronisés par le réseau OStim Together dans le chemin supporté.
 
-- `ocumvagmesh`
-- `ocumanmesh`
+La 0.38.0 contient dans le Core natif un diagnostic read-only pour déterminer l'état réel de ces objets sur les proxies. Il n'appelle ni EquipObject ni UnequipObject et n'envoie pas ADDONOBJ.
 
-are **not synchronized to remote Skyrim Together player proxies**.
+Voir [KI-001](../../docs/KNOWN_ISSUES.md).
 
-The v0.37.4 diagnostic established that the complete network and OStim state path succeeds on the receiving client: the remote proxy resolves correctly, `OActor.EquipObject()` returns `true`, and `OActor.IsObjectEquipped()` remains `true` at both 250 ms and 1.25 s. Despite that, the 3D mesh is not rendered on the STR proxy.
+## Papyrus
 
-Because further retries cannot fix a renderer/proxy materialization failure, v0.37.5 intentionally treats these meshes as local-only and suppresses their synchronization. This limitation does **not** disable OCum RaceMenu texture overlays.
+OStimTogetherOCum.psc reste attaché à la Quest Start Game Enabled de OStimTogether_OCum.esp. main.cpp rappelle RegisterIntegration après chargement d'une sauvegarde pour réparer les registrations persistantes.
+
+Le script actuel n'a pas besoin d'être modifié pour le diagnostic 0.38.0, qui est natif.
 
 ## Build
 
-v0.37.5 changes `OStimTogetherOCum.psc`, so recompile it before building the FOMOD:
+Si le PEX n'existe pas localement ou si la source PSC a changé :
 
-```powershell
-.\optional\OCumIntegration\compile-ocum-integration.ps1 `
-  -SkyrimDir "C:\Games\Steam\steamapps\common\Skyrim Special Edition"
-```
+    .\optional\OCumIntegration\compile-ocum-integration.ps1 -SkyrimDir "<Skyrim Special Edition>"
 
-Then build normally:
+Puis :
 
-```powershell
-$env:VCPKG_ROOT="C:\dev\vcpkg"
-.\build-fomod.ps1
-```
+    $env:VCPKG_ROOT="C:\dev\vcpkg"
+    .\build-fomod.ps1
 
-The FOMOD build intentionally refuses to package a PEX older than the current source.
+Ne jamais installer le stub Dependencies/Source/OActor.psc.
